@@ -1,0 +1,5 @@
+1. Copie app.py e a pasta services para o projeto.
+2. Adicione requests>=2.32,<3 ao requirements.txt.
+3. Cadastre as variáveis Uber no Railway.
+4. Faça deploy.
+5. Ainda será necessário substituir os HTMLs de configurações, checkout e pedido_detalhe na próxima etapa.
