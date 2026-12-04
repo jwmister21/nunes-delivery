@@ -827,10 +827,7 @@
 
                     {% if produto.imagem %}
                         <img
-                            src="{{ url_for(
-                                'static',
-                                filename='uploads/' + produto.imagem
-                            ) }}"
+                            src="/uploads/{{ produto.imagem }}"
                             alt="{{ produto.nome }}"
                         >
                     {% else %}
