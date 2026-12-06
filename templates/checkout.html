@@ -522,6 +522,7 @@
     >
 
         <input type="hidden" name="carrinho_json" id="carrinhoJson">
+        <input type="hidden" name="frete_token" id="freteToken">
         <input type="hidden" name="uber_quote_id" id="uberQuoteId">
         <input type="hidden" name="uber_taxa_centavos" id="uberTaxaCentavos">
         <input type="hidden" name="uber_quote_expira_em" id="uberQuoteExpiraEm">
@@ -695,15 +696,11 @@
                                 type="radio"
                                 name="tipo_entrega"
                                 value="uber"
-                                {% if configuracao.uber_ativa %}checked{% endif %}
-                                {% if not configuracao.uber_ativa %}disabled{% endif %}
+                                checked
                             >
-                            <strong>🚚 Uber Direct</strong>
+                            <strong>🚚 Entrega automática</strong>
                             <span>
-                                Taxa calculada conforme o endereço.
-                                {% if not configuracao.uber_ativa %}
-                                    Indisponível no momento.
-                                {% endif %}
+                                R$ 6,00 até 3 km; acima disso, cotação Uber.
                             </span>
                         </label>
 
@@ -712,20 +709,19 @@
                                 type="radio"
                                 name="tipo_entrega"
                                 value="retirada"
-                                {% if not configuracao.uber_ativa %}checked{% endif %}
+                                
                             >
                             <strong>🏪 Retirada no balcão</strong>
                             <span>Sem taxa de entrega.</span>
                         </label>
                     </div>
 
-                    {% if configuracao.uber_ativa %}
-                        <button
+                    <button
                             class="btn-cotacao"
                             id="calcularEntrega"
                             type="button"
                         >
-                            Calcular entrega Uber
+                            Calcular entrega
                         </button>
 
                         <div
@@ -733,7 +729,6 @@
                             id="resultadoCotacao"
                             style="display:none;"
                         ></div>
-                    {% endif %}
                 </div>
 
                 <div class="secao-formulario">
@@ -857,7 +852,7 @@
         "nunes_delivery_carrinho";
 
     const TAXA_ENTREGA_FIXA =
-        Number("{{ configuracao.taxa_entrega or 0 }}");
+        0;
 
     let taxaEntregaAtual = TAXA_ENTREGA_FIXA;
 
@@ -1022,8 +1017,8 @@
                 ? "block"
                 : "none";
 
-        finalizarPedido.disabled =
-            carrinho.length === 0;
+        finalizarPedido.disabled = carrinho.length === 0 || (tipoEntrega !== "retirada" && !document.getElementById("freteToken").value);
+        if (tipoEntrega !== "retirada" && !document.getElementById("freteToken").value) { taxaEntregaElemento.textContent = "A calcular"; totalPedidoElemento.textContent = "A calcular"; }
     }
 
 
@@ -1039,7 +1034,7 @@
 
             if (
                 tipoEntrega === "uber" &&
-                !uberQuoteId.value
+                !document.getElementById("freteToken").value
             ) {
                 evento.preventDefault();
                 alert("Calcule a entrega Uber antes de finalizar.");
@@ -1058,132 +1053,41 @@
         }
     );
 
-    document.querySelectorAll(
-        'input[name="tipo_entrega"]'
-    ).forEach(opcao => {
-        opcao.addEventListener("change", () => {
-            const tipo = document.querySelector(
-                'input[name="tipo_entrega"]:checked'
-            )?.value;
-
-            if (tipo === "retirada") {
-                taxaEntregaAtual = 0;
-                uberQuoteId.value = "";
-                uberTaxaCentavos.value = "";
-                uberQuoteExpiraEm.value = "";
-
-                if (resultadoCotacao) {
-                    resultadoCotacao.style.display = "none";
-                }
-            } else {
-                taxaEntregaAtual = TAXA_ENTREGA_FIXA;
-            }
-
-            atualizarResumo();
-        });
-    });
-
-
+    const tokenFrete = document.getElementById("freteToken");
+    const camposFrete = ["cep","rua","numero","bairro","cidade","estado","complemento"];
+    let versao = 0, timer;
+    function retirada() { return document.querySelector('input[name="tipo_entrega"]:checked')?.value === "retirada"; }
+    function invalidar() {
+        versao++; clearTimeout(timer); tokenFrete.value = ""; taxaEntregaAtual = 0;
+        resultadoCotacao.style.display = "none"; calcularEntrega.disabled = false;
+        atualizarResumo();
+        if (!retirada() && camposFrete.slice(0,6).every(k => document.getElementById(k).value.trim())) timer = setTimeout(cotarUber, 700);
+    }
     async function cotarUber() {
-        const campos = {
-            cep: document.getElementById("cep").value.trim(),
-            rua: document.getElementById("rua").value.trim(),
-            numero: document.getElementById("numero").value.trim(),
-            bairro: document.getElementById("bairro").value.trim(),
-            cidade: document.getElementById("cidade").value.trim(),
-            estado: document.getElementById("estado").value.trim(),
-            complemento: document.getElementById("complemento").value.trim()
-        };
-
-        if (
-            !campos.cep ||
-            !campos.rua ||
-            !campos.numero ||
-            !campos.bairro ||
-            !campos.cidade ||
-            !campos.estado
-        ) {
-            resultadoCotacao.className = "cotacao-box erro";
-            resultadoCotacao.textContent =
-                "Preencha CEP, rua, número, bairro, cidade e estado.";
-            resultadoCotacao.style.display = "block";
-            return;
-        }
-
-        calcularEntrega.disabled = true;
-        calcularEntrega.textContent = "Calculando...";
-
-        resultadoCotacao.className = "cotacao-box";
-        resultadoCotacao.textContent =
-            "Consultando o valor da entrega na Uber...";
+        if (retirada()) return;
+        const atual = ++versao;
+        tokenFrete.value = ""; atualizarResumo();
+        const campos = Object.fromEntries(camposFrete.map(k => [k, document.getElementById(k).value.trim()]));
         resultadoCotacao.style.display = "block";
-
+        resultadoCotacao.textContent = "Calculando entrega...";
+        calcularEntrega.disabled = true;
         try {
-            const resposta = await fetch("/api/uber/cotacao", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(campos)
-            });
-
-            const dados = await resposta.json();
-
-            if (!resposta.ok || !dados.sucesso) {
-                throw new Error(
-                    dados.erro || "Não foi possível calcular a entrega."
-                );
-            }
-
-            taxaEntregaAtual =
-                Number(dados.taxa_centavos || 0) / 100;
-
-            uberQuoteId.value =
-                dados.quote_id || "";
-
-            uberTaxaCentavos.value =
-                dados.taxa_centavos || "";
-
-            uberQuoteExpiraEm.value =
-                dados.expira_em || "";
-
-            resultadoCotacao.className =
-                "cotacao-box sucesso";
-
-            const previsao = dados.duracao_minutos
-                ? ` Previsão aproximada: ${dados.duracao_minutos} minutos.`
-                : "";
-
-            resultadoCotacao.textContent =
-                `Entrega calculada: ${formatarMoeda(taxaEntregaAtual)}.${previsao}`;
-
-            atualizarResumo();
-        } catch (erro) {
-            taxaEntregaAtual = TAXA_ENTREGA_FIXA;
-            uberQuoteId.value = "";
-            uberTaxaCentavos.value = "";
-            uberQuoteExpiraEm.value = "";
-
-            resultadoCotacao.className =
-                "cotacao-box erro";
-
-            resultadoCotacao.textContent =
-                erro.message;
-        } finally {
-            calcularEntrega.disabled = false;
-            calcularEntrega.textContent =
-                "Calcular entrega Uber";
-        }
+            const r = await fetch("/api/uber/cotacao", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(campos)});
+            const d = await r.json();
+            if (atual !== versao) return;
+            if (!r.ok || !d.sucesso) throw new Error(d.erro || "Frete indisponível");
+            tokenFrete.value = d.frete_token;
+            taxaEntregaAtual = d.taxa_centavos / 100;
+            resultadoCotacao.textContent = `${d.tipo === "uber" ? "Uber Direct" : "Entrega própria"} — ${(d.distancia_metros/1000).toFixed(2)} km — ${formatarMoeda(taxaEntregaAtual)}`;
+            resultadoCotacao.className = "cotacao-box sucesso";
+        } catch(e) {
+            if (atual !== versao) return;
+            resultadoCotacao.textContent = e.message; resultadoCotacao.className = "cotacao-box erro";
+        } finally { if (atual === versao) { calcularEntrega.disabled = false; atualizarResumo(); } }
     }
-
-
-    if (calcularEntrega) {
-        calcularEntrega.addEventListener(
-            "click",
-            cotarUber
-        );
-    }
-
+    camposFrete.forEach(k => document.getElementById(k).addEventListener("input", invalidar));
+    document.querySelectorAll('input[name="tipo_entrega"]').forEach(e => e.addEventListener("change", invalidar));
+    calcularEntrega.addEventListener("click", cotarUber);
 
     atualizarResumo();
 </script>

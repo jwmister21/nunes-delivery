@@ -14,6 +14,8 @@ from datetime import datetime
 import os
 import uuid
 import json
+from itsdangerous import URLSafeTimedSerializer, BadData
+from services.frete import distancia_metros
 
 
 app = Flask(__name__)
@@ -944,27 +946,25 @@ def checkout():
                 url_for("cardapio")
             )
 
-        taxa_entrega = float(configuracao.taxa_entrega or 0)
-        uber_quote_id = None
-        uber_quote_expira_em = None
-        uber_taxa_centavos = None
-
-        if tipo_entrega == "retirada":
-            taxa_entrega = 0
-        elif tipo_entrega == "uber" and configuracao.uber_ativa:
-            uber_quote_id = request.form.get("uber_quote_id", "").strip()
-            taxa_centavos = request.form.get("uber_taxa_centavos", "").strip()
-            expira = request.form.get("uber_quote_expira_em", "").strip()
-            if not uber_quote_id or not taxa_centavos:
-                flash("Calcule a entrega Uber antes de finalizar.", "erro")
-                return redirect(url_for("checkout"))
+        taxa_entrega = 0
+        uber_quote_id = uber_quote_expira_em = uber_taxa_centavos = None
+        if tipo_entrega != "retirada":
             try:
-                uber_taxa_centavos = int(taxa_centavos)
-                taxa_entrega = uber_taxa_centavos / 100
-                if expira:
-                    uber_quote_expira_em = datetime.fromisoformat(expira.replace("Z", "+00:00")).replace(tzinfo=None)
-            except (ValueError, TypeError):
-                flash("Cotação Uber inválida. Calcule novamente.", "erro")
+                dados = frete_serializer().loads(request.form.get("frete_token", ""), max_age=600)
+                destino = destino_frete(configuracao, dict(rua=rua, numero=numero, complemento=complemento, bairro=bairro, cidade=cidade, estado=estado, cep=cep))
+                if dados["destino"] != destino or dados["origem"] != endereco_loja_uber(configuracao):
+                    raise ValueError()
+                tipo_entrega = dados["tipo"]
+                taxa_entrega = dados["taxa_centavos"] / 100
+                if tipo_entrega == "uber":
+                    validar_configuracao_uber(configuracao)
+                    uber_quote_id = dados["quote_id"]
+                    uber_quote_expira_em = UberDirectClient.parse_datetime(dados["expira_em"])
+                    if not uber_quote_expira_em or uber_quote_expira_em <= datetime.utcnow():
+                        raise ValueError()
+                    uber_taxa_centavos = dados["taxa_centavos"]
+            except (BadData, ValueError, KeyError, TypeError, UberDirectError):
+                flash("Cotação inválida ou vencida. Calcule o frete novamente.", "erro")
                 return redirect(url_for("checkout"))
 
         total = subtotal + taxa_entrega
@@ -1091,19 +1091,43 @@ def validar_configuracao_uber(configuracao):
 def endereco_loja_uber(c):
     return montar_endereco_uber(c.rua_loja, c.numero_loja, c.complemento_loja, c.bairro_loja, c.cidade_loja, c.estado_loja, c.cep_loja)
 
+def frete_serializer():
+    chave = os.getenv("SECRET_KEY")
+    if not chave or len(chave) < 32:
+        raise UberDirectError("Configure SECRET_KEY segura no servidor.")
+    return URLSafeTimedSerializer(chave, salt="frete-v1")
+
+
+def destino_frete(c, d):
+    return montar_endereco_uber(*(str(d.get(k) or "").strip() for k in ("rua", "numero", "complemento", "bairro", "cidade", "estado", "cep")))
+
+
 @app.post("/api/uber/cotacao")
 def api_uber_cotacao():
     c = Configuracao.query.first()
     try:
-        validar_configuracao_uber(c)
         d = request.get_json(silent=True) or request.form.to_dict()
-        destino = montar_endereco_uber(d.get("rua"), d.get("numero"), d.get("complemento"), d.get("bairro"), d.get("cidade") or c.cidade_loja, d.get("estado") or c.estado_loja, d.get("cep"))
-        cotacao = obter_cliente_uber().criar_cotacao(endereco_loja_uber(c), destino, c.latitude_loja, c.longitude_loja)
-        return jsonify({"sucesso": True, "quote_id": cotacao.get("id"), "taxa_centavos": int(cotacao.get("fee", 0)), "taxa": int(cotacao.get("fee", 0))/100, "duracao_minutos": cotacao.get("duration"), "previsao_entrega": cotacao.get("dropoff_eta"), "expira_em": cotacao.get("expires")})
+        origem = endereco_loja_uber(c)
+        destino = destino_frete(c, d)
+        metros = distancia_metros(origem, destino)
+        dados = dict(origem=origem, destino=destino, tipo="propria", taxa_centavos=600, distancia_metros=metros)
+        if metros > 3000:
+            validar_configuracao_uber(c)
+            cotacao = obter_cliente_uber().criar_cotacao(origem, destino, c.latitude_loja, c.longitude_loja)
+            if not cotacao.get("id") or not isinstance(cotacao.get("fee"), int) or cotacao["fee"] < 0 or cotacao.get("currency", "BRL") != "BRL":
+                raise UberDirectError("Cotação Uber inválida.")
+            expira = UberDirectClient.parse_datetime(cotacao.get("expires"))
+            if not expira or expira <= datetime.utcnow():
+                raise UberDirectError("Cotação Uber vencida.")
+            dados.update(tipo="uber", taxa_centavos=cotacao["fee"], quote_id=cotacao["id"], expira_em=cotacao["expires"], duracao_minutos=cotacao.get("duration"))
+        token = frete_serializer().dumps(dados)
+        return jsonify(sucesso=True, frete_token=token, **{k:v for k,v in dados.items() if k not in ("origem", "destino")})
     except UberDirectError as erro:
-        return jsonify({"sucesso": False, "erro": str(erro)}), 400
+        return jsonify(sucesso=False, erro=str(erro)), 400
 
 def solicitar_uber_para_pedido(pedido):
+    if pedido.tipo_entrega != "uber":
+        raise UberDirectError("Este pedido não utiliza Uber.")
     if pedido.uber_delivery_id:
         return pedido.uber_delivery_id
     c = Configuracao.query.first()
@@ -1122,8 +1146,7 @@ def solicitar_uber_para_pedido(pedido):
     pedido.uber_tracking_url = entrega.get("tracking_url") or entrega.get("share_url") or (entrega.get("tracking") or {}).get("url")
     pedido.uber_solicitado_em = datetime.utcnow()
     pedido.uber_erro = None
-    pedido.taxa_entrega = pedido.uber_taxa_centavos/100
-    pedido.total = pedido.subtotal + pedido.taxa_entrega
+    # Preserva o valor aceito pelo cliente no checkout.
     db.session.commit()
     return pedido.uber_delivery_id
 
