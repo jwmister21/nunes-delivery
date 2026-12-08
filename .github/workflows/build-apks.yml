@@ -1,3 +1,4 @@
+
 name: Gerar APKs Nunes
 
 on:
@@ -9,6 +10,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -17,20 +19,26 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - uses: android-actions/setup-android@v3
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Instalar Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - run: gradle -p android assembleClienteDebug assembleMotoboyDebug
+      - name: Compilar aplicativos
+        run: gradle -p android assembleClienteDebug assembleMotoboyDebug
 
-      - run: |
-          mkdir apks
+      - name: Separar APKs
+        run: |
+          mkdir -p apks
           cp android/app/build/outputs/apk/cliente/debug/*.apk apks/Nunes_Cliente.apk
           cp android/app/build/outputs/apk/motoboy/debug/*.apk apks/Nunes_Motoboy.apk
 
-      - uses: actions/upload-artifact@v4
+      - name: Disponibilizar APKs
+        uses: actions/upload-artifact@v4
         with:
           name: Nunes-APKs
           path: apks/*.apk
