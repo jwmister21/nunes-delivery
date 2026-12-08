@@ -1,0 +1,51 @@
+
+name: Gerar APKs Nunes
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Verificar SDK e arquivos Firebase
+        shell: bash
+        run: |
+          sdkmanager --version
+          test -f android/app/src/cliente/google-services.json
+          test -f android/app/src/motoboy/google-services.json
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+
+      - name: Compilar os dois APKs
+        run: gradle -p android :app:assembleClienteDebug :app:assembleMotoboyDebug --stacktrace --no-daemon
+
+      - name: Separar APKs
+        run: |
+          mkdir -p apks
+          cp android/app/build/outputs/apk/cliente/debug/*.apk apks/Nunes_Cliente.apk
+          cp android/app/build/outputs/apk/motoboy/debug/*.apk apks/Nunes_Motoboy.apk
+
+      - name: Disponibilizar APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nunes-APKs
+          path: apks/*.apk
+          if-no-files-found: error
