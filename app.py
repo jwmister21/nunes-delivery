@@ -1204,6 +1204,15 @@ def api_status_uber(pedido_id):
 # DASHBOARD
 # =========================================================
 
+@app.get("/admin/alertas-pedidos")
+def admin_alertas_pedidos():
+    # Somente identificadores e status; nenhuma informação pessoal.
+    pedidos = Pedido.query.with_entities(Pedido.id).filter_by(status="Recebido").order_by(Pedido.id).all()
+    resposta = jsonify(ids=[p.id for p in pedidos])
+    resposta.headers["Cache-Control"] = "no-store"
+    return resposta
+
+
 @app.route("/admin")
 def admin_dashboard():
     total_produtos = Produto.query.count()

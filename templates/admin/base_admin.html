@@ -364,6 +364,9 @@
                 {% endif %}
             {% endwith %}
 
+            {% if request.endpoint in ['admin_dashboard', 'admin_pedidos', 'admin_detalhe_pedido'] %}
+                {% include 'admin/alerta_pedidos.html' %}
+            {% endif %}
             {% block content %}{% endblock %}
         </main>
 

@@ -1,0 +1,14 @@
+<style>
+.nunes-app-banner{position:relative;display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:linear-gradient(120deg,#171717,#35200f);color:#fff;border:1px solid #fb923c;border-radius:18px;padding:18px;margin:0 0 24px;box-shadow:0 5px 18px #0002}
+.nunes-app-banner[hidden]{display:none!important}.nunes-app-banner h2{font-size:21px;color:#ff9a42;margin:0 0 5px}.nunes-app-banner p{font-size:14px;margin:0 0 6px;color:#fff}.nunes-app-banner a{display:inline-block;background:#ff7900;color:#161616;font-weight:800;text-decoration:none;border-radius:10px;padding:13px 18px;text-align:center}.nunes-app-banner small{color:#ddd;display:block;margin-top:5px}.nunes-app-banner .app-close{position:absolute;top:5px;right:8px;border:0;background:transparent;color:white;font-size:24px;cursor:pointer}.nunes-app-banner .app-copy{flex:1;min-width:200px;padding-right:12px}
+@media(max-width:550px){.nunes-app-banner a{width:100%}.nunes-app-banner{gap:10px}}
+</style>
+<aside class="nunes-app-banner" id="nunes-app-banner" aria-label="Aplicativo Nunes Delivery" hidden>
+    <button class="app-close" type="button" aria-label="Fechar anúncio">×</button>
+    <span aria-hidden="true" style="font-size:38px">📲</span>
+    <div class="app-copy"><h2>Baixe o app Nunes Delivery!</h2><p>Seus favoritos a um toque de distância.</p><p>Faça pedidos e receba avisos no celular.</p><small>Grátis • Android</small></div>
+    <a href="{{ url_for('aplicativos') }}">BAIXAR APP GRÁTIS</a>
+</aside>
+<script>
+(function(){const b=document.getElementById('nunes-app-banner');let dismissed=false;try{dismissed=sessionStorage.getItem('nunes-app-dismissed')==='1';}catch(e){}if(!window.Nunes&&!dismissed)b.hidden=false;b.querySelector('button').addEventListener('click',()=>{b.hidden=true;try{sessionStorage.setItem('nunes-app-dismissed','1');}catch(e){}});})();
+</script>

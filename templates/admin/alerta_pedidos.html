@@ -1,0 +1,28 @@
+<style>
+.nunes-alerta{background:#fff;border:1px solid #ddd;border-radius:14px;padding:16px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}.nunes-alerta strong{display:block;font-size:17px}.nunes-alerta small{display:block;color:#555;margin-top:4px}.nunes-alerta button,.nunes-alerta a{border:0;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer;text-decoration:none;background:#222;color:white}.nunes-alerta .nunes-enable{background:#f97316;color:#111}.nunes-alerta.urgente{border:2px solid #dc2626;background:#fff1f0;box-shadow:0 0 0 4px #fecaca}.nunes-alerta [hidden]{display:none!important}.nunes-alerta .nunes-info{flex:1;min-width:200px}.nunes-alerta .nunes-links a{display:inline-block;margin:3px;background:#b91c1c}.nunes-alerta .nunes-links{width:100%}
+</style>
+<section id="nunes-alerta" class="nunes-alerta" aria-label="Alerta de pedidos">
+ <div class="nunes-info"><strong id="nunes-alert-title" role="status">🔔 Monitor de novos pedidos</strong><small id="nunes-alert-status">Clique em ativar som para liberar o áudio do navegador.</small></div>
+ <button type="button" class="nunes-enable" id="nunes-enable">Ativar som</button>
+ <button type="button" id="nunes-test">Testar som</button>
+ <button type="button" id="nunes-ack" hidden>Confirmar recebimento</button>
+ <a href="{{ url_for('admin_pedidos') }}">Ver pedidos</a>
+ <div class="nunes-links" id="nunes-alert-links" hidden></div>
+ <audio id="nunes-audio" preload="auto" src="{{ url_for('static',filename='audio/novo-pedido.mp3') }}"></audio>
+</section>
+<script>
+(function(){
+ const box=document.getElementById('nunes-alerta'), title=document.getElementById('nunes-alert-title'), status=document.getElementById('nunes-alert-status'), audio=document.getElementById('nunes-audio'), enable=document.getElementById('nunes-enable'), ack=document.getElementById('nunes-ack'), links=document.getElementById('nunes-alert-links');
+ const endpoint={{ url_for('admin_alertas_pedidos')|tojson }}, detail={{ url_for('admin_detalhe_pedido',pedido_id=0)|tojson }};
+ let active=false, pending=[], busy=false, lastOK=false, acknowledged=new Set();
+ try{acknowledged=new Set(JSON.parse(localStorage.getItem('nunes-alert-ack-v1')||'[]'));}catch(e){}
+ function persist(){try{localStorage.setItem('nunes-alert-ack-v1',JSON.stringify([...acknowledged].slice(-2000)));}catch(e){}}
+ function paint(){box.classList.toggle('urgente',pending.length>0);ack.hidden=!pending.length;links.hidden=!pending.length;title.textContent=pending.length?'🚨 '+pending.length+' pedido(s) aguardando confirmação!':'🔔 Monitor de novos pedidos';status.textContent=!lastOK?'Monitor aguardando conexão com a loja.':active?'Som ativo • consulta automática a cada 5 segundos.':'Clique em ativar som para ouvir os alertas.';links.replaceChildren();for(const id of pending){const a=document.createElement('a');a.href=detail.replace(/0$/,String(id));a.textContent='Abrir pedido #'+id;links.append(a);}}
+ async function play(){try{audio.volume=1;audio.currentTime=0;await audio.play();active=true;enable.textContent='Som ativado';paint();}catch(e){active=false;enable.textContent='Ativar som';paint();}}
+ enable.addEventListener('click',play);document.getElementById('nunes-test').addEventListener('click',play);
+ ack.addEventListener('click',()=>{pending.forEach(id=>acknowledged.add(id));persist();pending=[];audio.pause();paint();});
+ window.addEventListener('storage',e=>{if(e.key==='nunes-alert-ack-v1'){try{acknowledged=new Set(JSON.parse(e.newValue||'[]'));pending=pending.filter(id=>!acknowledged.has(id));if(!pending.length)audio.pause();paint();}catch(err){}}});
+ async function refresh(){if(busy)return;busy=true;try{const r=await fetch(endpoint,{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error('HTTP');const data=await r.json();if(!Array.isArray(data.ids))throw Error('dados');const next=data.ids.filter(id=>!acknowledged.has(id));const changed=next.some(id=>!pending.includes(id));pending=next;lastOK=true;paint();if(!pending.length)audio.pause();else if(changed&&active)play();}catch(e){lastOK=false;paint();}finally{busy=false;}}
+ refresh();setInterval(refresh,5000);setInterval(()=>{if(active&&pending.length&&audio.paused)play();},12000);
+})();
+</script>

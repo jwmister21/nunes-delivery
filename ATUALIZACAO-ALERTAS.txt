@@ -1,0 +1,7 @@
+NUNES DELIVERY - ALERTAS E BANNER
+Arquivos modificados: app.py, templates/admin/base_admin.html, templates/cardapio.html.
+Novos: templates/admin/alerta_pedidos.html, templates/banner_app.html, static/audio/novo-pedido.mp3.
+Envie somente esses seis arquivos ao GitHub, respeitando as pastas. Não substitua o banco ou as configurações Android.
+No painel /admin ou /admin/pedidos, clique Ativar som. Mantenha a aba aberta e o computador ligado, com volume alto. Pedidos em Recebido são consultados a cada 5 segundos, inclusive pendentes ao abrir. O alerta repete a cada 12 segundos até confirmar ou mudar o status. Confirmar apenas silencia neste navegador; não muda status do pedido. A lista de alertas contém links para abrir os pedidos. A lista original do dashboard não é recarregada automaticamente.
+O banner leva a /aplicativos, rota já existente. Configure APK_CLIENTE_URL no Railway com um link público direto para o APK Cliente (por exemplo, um asset de uma release GitHub). Artifacts privados/temporários não são ideais. Sem URL, a página informa que o aplicativo está em preparação. Não envie chaves privadas.
+Atenção: o sistema original não protege as rotas administrativas com autenticação; o endpoint novo retorna apenas IDs de pedidos recebidos e segue o acesso existente. Proteja o painel antes de produção. Não foram alterados modelos, checkout, pagamentos, frete, Firebase ou workflow.
