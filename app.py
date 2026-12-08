@@ -949,23 +949,31 @@ def checkout():
         taxa_entrega = 0
         uber_quote_id = uber_quote_expira_em = uber_taxa_centavos = None
         if tipo_entrega != "retirada":
+            tipo_entrega = "propria"
+            endereco = dict(rua=rua, numero=numero, complemento=complemento,
+                            bairro=bairro, cidade=cidade, estado=estado, cep=cep)
             try:
-                dados = frete_serializer().loads(request.form.get("frete_token", ""), max_age=600)
-                destino = destino_frete(configuracao, dict(rua=rua, numero=numero, complemento=complemento, bairro=bairro, cidade=cidade, estado=estado, cep=cep))
-                if dados["destino"] != destino or dados["origem"] != endereco_loja_uber(configuracao):
-                    raise ValueError()
-                tipo_entrega = dados["tipo"]
+                dados = frete_serializer().loads(request.form.get("frete_token", ""), max_age=86400)
+                if (dados["tipo"] != "propria" or dados["destino"] != destino_frete(configuracao, endereco)
+                        or dados["origem"] != endereco_loja_uber(configuracao)):
+                    raise ValueError("Endereço ou modalidade alterada")
+                from services.frete import calcular_taxa_centavos
+                if dados["taxa_centavos"] != calcular_taxa_centavos(dados["distancia_metros"]):
+                    raise ValueError("Tarifa alterada")
                 taxa_entrega = dados["taxa_centavos"] / 100
-                if tipo_entrega == "uber":
-                    validar_configuracao_uber(configuracao)
-                    uber_quote_id = dados["quote_id"]
-                    uber_quote_expira_em = UberDirectClient.parse_datetime(dados["expira_em"])
-                    if not uber_quote_expira_em or uber_quote_expira_em <= datetime.utcnow():
-                        raise ValueError()
-                    uber_taxa_centavos = dados["taxa_centavos"]
             except (BadData, ValueError, KeyError, TypeError, UberDirectError):
-                flash("Cotação inválida ou vencida. Calcule o frete novamente.", "erro")
-                return redirect(url_for("checkout"))
+                # Recalcula no servidor e pede confirmação, sem perder o formulário.
+                try:
+                    dados = calcular_frete_manual(configuracao, endereco)
+                    token = frete_serializer().dumps(dados)
+                    flash("Frete atualizado. Confira o total e finalize o pedido novamente.", "erro")
+                    return render_template("checkout.html", configuracao=configuracao,
+                        dados_form=request.form, frete_inicial=dict(frete_token=token,
+                        taxa_centavos=dados["taxa_centavos"], distancia_metros=dados["distancia_metros"]))
+                except UberDirectError as erro:
+                    flash(str(erro), "erro")
+                    return render_template("checkout.html", configuracao=configuracao,
+                        dados_form=request.form), 400
 
         total = subtotal + taxa_entrega
 
@@ -1099,7 +1107,22 @@ def frete_serializer():
 
 
 def destino_frete(c, d):
-    return montar_endereco_uber(*(str(d.get(k) or "").strip() for k in ("rua", "numero", "complemento", "bairro", "cidade", "estado", "cep")))
+    campos = {k: str(d.get(k) or "").strip() for k in
+              ("rua", "numero", "complemento", "bairro", "cidade", "estado", "cep")}
+    campos["estado"] = campos["estado"].upper()[:2]
+    return montar_endereco_uber(*(campos[k] for k in
+        ("rua", "numero", "complemento", "bairro", "cidade", "estado", "cep")))
+
+
+def calcular_frete_manual(c, d):
+    from services.frete import calcular_taxa_centavos
+    if not c:
+        raise UberDirectError("Configure o endereço da loja.")
+    origem = endereco_loja_uber(c)
+    destino = destino_frete(c, d)
+    metros = distancia_metros(origem, destino)
+    return dict(origem=origem, destino=destino, tipo="propria",
+                taxa_centavos=calcular_taxa_centavos(metros), distancia_metros=metros)
 
 
 @app.post("/api/uber/cotacao")
@@ -1107,11 +1130,7 @@ def api_uber_cotacao():
     c = Configuracao.query.first()
     try:
         d = request.get_json(silent=True) or request.form.to_dict()
-        origem = endereco_loja_uber(c)
-        destino = destino_frete(c, d)
-        metros = distancia_metros(origem, destino)
-        from services.frete import calcular_taxa_centavos
-        dados = dict(origem=origem, destino=destino, tipo="propria", taxa_centavos=calcular_taxa_centavos(metros), distancia_metros=metros)
+        dados = calcular_frete_manual(c, d)
         token = frete_serializer().dumps(dados)
         return jsonify(sucesso=True, frete_token=token, **{k:v for k,v in dados.items() if k not in ("origem", "destino")})
     except UberDirectError as erro:

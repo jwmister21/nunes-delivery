@@ -5,7 +5,7 @@
 
     <meta
         name="viewport"
-        content="width=device-width, initial-scale=1.0"
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     >
 
     <title>Finalizar pedido - Nunes Delivery</title>
@@ -473,6 +473,11 @@
                 padding: 10px 0;
             }
         }
+        @media (max-width: 900px), (pointer: coarse) {
+            .container { padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+            .topo { padding-top: env(safe-area-inset-top, 0px); }
+            .finalizar { min-height: 54px; scroll-margin-bottom: 32px; }
+        }
     </style>
 </head>
 
@@ -587,6 +592,7 @@
                             <input
                                 id="cep"
                                 name="cep"
+                                required
                                 type="text"
                                 placeholder="00000-000"
                             >
@@ -1088,6 +1094,19 @@
     document.querySelectorAll('input[name="tipo_entrega"]').forEach(e => e.addEventListener("change", invalidar));
     calcularEntrega.addEventListener("click", cotarUber);
 
+    const dadosForm = {{ dados_form.to_dict()|tojson if dados_form is defined else '{}' }};
+    const freteInicial = {{ frete_inicial|tojson if frete_inicial is defined else 'null' }};
+    for (const [nome, valor] of Object.entries(dadosForm)) {
+        const campo = document.getElementById(nome);
+        if (campo && campo.matches('input:not([type=hidden]), textarea')) campo.value = valor;
+    }
+    if (freteInicial) {
+        tokenFrete.value = freteInicial.frete_token;
+        taxaEntregaAtual = freteInicial.taxa_centavos / 100;
+        resultadoCotacao.style.display = "block";
+        resultadoCotacao.className = "cotacao-box sucesso";
+        resultadoCotacao.textContent = `Entrega — ${(freteInicial.distancia_metros/1000).toFixed(2)} km — ${formatarMoeda(taxaEntregaAtual)}`;
+    }
     atualizarResumo();
 </script>
 

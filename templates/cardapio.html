@@ -5,7 +5,7 @@
 
     <meta
         name="viewport"
-        content="width=device-width, initial-scale=1.0"
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     >
 
     <title>{{ configuracao.nome_loja }}</title>
@@ -428,6 +428,8 @@
             right: 0;
             width: min(440px, 100%);
             height: 100vh;
+            height: 100svh;
+            height: 100dvh;
             background: #f8fafc;
             box-shadow: -15px 0 45px rgba(15, 23, 42, 0.22);
             transform: translateX(105%);
@@ -729,6 +731,21 @@
             .carrinho-lateral {
                 width: 100%;
             }
+        }
+        /* Área visível do navegador e margens de segurança do celular. */
+        .carrinho-lateral { overflow-y: auto; overscroll-behavior: contain; }
+        .carrinho-cabecalho, .carrinho-rodape { flex-shrink: 0; }
+        .carrinho-conteudo { min-height: 0; }
+        @media (max-width: 650px), (pointer: coarse) {
+            .carrinho-lateral { height: 100vh; height: 100svh; height: 100dvh; }
+            .carrinho-cabecalho { padding-top: calc(20px + env(safe-area-inset-top, 0px)); }
+            .carrinho-rodape { padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+            .carrinho-flutuante { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+            .container { padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
+        }
+        @media (max-height: 520px) {
+            .carrinho-conteudo { flex: 1 0 auto; overflow: visible; }
+            .carrinho-lateral { overflow-y: auto; }
         }
     </style>
 </head>
