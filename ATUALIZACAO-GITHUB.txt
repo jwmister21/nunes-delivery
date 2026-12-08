@@ -1,0 +1,6 @@
+CORRECAO DO WORKFLOW ANDROID
+O ZIP inclui o sistema completo anterior, sem alterar o backend ou banco.
+Se os arquivos do sistema ja estao no GitHub, atualize apenas .github/workflows/build-apks.yml pelo editor web (copie o conteudo do arquivo deste ZIP). O upload web pode omitir pastas iniciadas por ponto.
+Depois Actions > Gerar APKs Nunes > Run workflow > main.
+Se falhar, envie o log da primeira etapa vermelha.
+Nao envie chaves privadas nem banco de dados. APKs debug para testes. Compilacao nao executada localmente.
