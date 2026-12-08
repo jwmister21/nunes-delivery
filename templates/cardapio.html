@@ -984,13 +984,12 @@
             <span>Taxa de entrega</span>
 
             <strong id="taxaEntrega">
-                R$
-                {{ "%.2f"|format(configuracao.taxa_entrega)|replace(".", ",") }}
+                Calculado no checkout
             </strong>
         </div>
 
         <div class="resumo-linha total">
-            <span>Total</span>
+            <span>Total sem frete</span>
 
             <strong id="totalPedido">
                 R$ 0,00
@@ -1026,9 +1025,7 @@
 </div>
 
 <script>
-    const TAXA_ENTREGA = Number(
-        "{{ configuracao.taxa_entrega or 0 }}"
-    );
+    const TAXA_ENTREGA = 0;
 
     const CHAVE_CARRINHO = "nunes_delivery_carrinho";
 

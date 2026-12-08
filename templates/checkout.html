@@ -695,12 +695,12 @@
                             <input
                                 type="radio"
                                 name="tipo_entrega"
-                                value="uber"
+                                value="propria"
                                 checked
                             >
                             <strong>🚚 Entrega automática</strong>
                             <span>
-                                R$ 6,00 até 3 km; acima disso, cotação Uber.
+                                Frete calculado pela distância até seu endereço.
                             </span>
                         </label>
 
@@ -816,8 +816,7 @@
                         <span>Taxa de entrega</span>
 
                         <strong id="taxaEntrega">
-                            R$
-                            {{ "%.2f"|format(configuracao.taxa_entrega or 0)|replace(".", ",") }}
+                            A calcular
                         </strong>
                     </div>
 
@@ -1033,11 +1032,11 @@
             )?.value;
 
             if (
-                tipoEntrega === "uber" &&
+                tipoEntrega !== "retirada" &&
                 !document.getElementById("freteToken").value
             ) {
                 evento.preventDefault();
-                alert("Calcule a entrega Uber antes de finalizar.");
+                alert("Calcule o frete antes de finalizar.");
                 return;
             }
 
@@ -1078,7 +1077,7 @@
             if (!r.ok || !d.sucesso) throw new Error(d.erro || "Frete indisponível");
             tokenFrete.value = d.frete_token;
             taxaEntregaAtual = d.taxa_centavos / 100;
-            resultadoCotacao.textContent = `${d.tipo === "uber" ? "Uber Direct" : "Entrega própria"} — ${(d.distancia_metros/1000).toFixed(2)} km — ${formatarMoeda(taxaEntregaAtual)}`;
+            resultadoCotacao.textContent = `Entrega — ${(d.distancia_metros/1000).toFixed(2)} km — ${formatarMoeda(taxaEntregaAtual)}`;
             resultadoCotacao.className = "cotacao-box sucesso";
         } catch(e) {
             if (atual !== versao) return;

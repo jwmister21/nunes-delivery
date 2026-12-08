@@ -634,7 +634,7 @@ def atualizar_status_pedido(pedido_id):
     pedido.status = novo_status
     db.session.commit()
 
-    if novo_status == "Pronto" and pedido.tipo_entrega == "uber":
+    if novo_status == "Pronto" and pedido.tipo_entrega == "uber" and Configuracao.query.first().uber_ativa and os.getenv("UBER_AUTOMATICO", "0") == "1":
         try:
             solicitar_uber_para_pedido(pedido)
             pedido.status = "Solicitando Uber"
@@ -1110,16 +1110,8 @@ def api_uber_cotacao():
         origem = endereco_loja_uber(c)
         destino = destino_frete(c, d)
         metros = distancia_metros(origem, destino)
-        dados = dict(origem=origem, destino=destino, tipo="propria", taxa_centavos=600, distancia_metros=metros)
-        if metros > 3000:
-            validar_configuracao_uber(c)
-            cotacao = obter_cliente_uber().criar_cotacao(origem, destino, c.latitude_loja, c.longitude_loja)
-            if not cotacao.get("id") or not isinstance(cotacao.get("fee"), int) or cotacao["fee"] < 0 or cotacao.get("currency", "BRL") != "BRL":
-                raise UberDirectError("Cotação Uber inválida.")
-            expira = UberDirectClient.parse_datetime(cotacao.get("expires"))
-            if not expira or expira <= datetime.utcnow():
-                raise UberDirectError("Cotação Uber vencida.")
-            dados.update(tipo="uber", taxa_centavos=cotacao["fee"], quote_id=cotacao["id"], expira_em=cotacao["expires"], duracao_minutos=cotacao.get("duration"))
+        from services.frete import calcular_taxa_centavos
+        dados = dict(origem=origem, destino=destino, tipo="propria", taxa_centavos=calcular_taxa_centavos(metros), distancia_metros=metros)
         token = frete_serializer().dumps(dados)
         return jsonify(sucesso=True, frete_token=token, **{k:v for k,v in dados.items() if k not in ("origem", "destino")})
     except UberDirectError as erro:

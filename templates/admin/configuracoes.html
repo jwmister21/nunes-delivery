@@ -331,14 +331,14 @@
                 <h3>Entrega e valores</h3>
 
                 <p class="secao-descricao">
-                    Defina os valores usados no checkout.
+                    O frete por distância é configurado nas variáveis FRETE_BASE e FRETE_KM_ADICIONAL do Railway (padrão R$ 6,00 e R$ 2,50).
                 </p>
 
                 <div class="campos">
 
                     <div class="campo">
                         <label for="taxa_entrega">
-                            Taxa de entrega
+                            Taxa antiga (não utilizada no cálculo por distância)
                         </label>
 
                         <input
@@ -495,8 +495,7 @@
                         <strong>Usar Uber Direct</strong>
 
                         <span>
-                            Calcula a taxa no checkout e solicita um entregador
-                            quando o pedido for marcado como Pronto.
+                            Integração antiga, opcional para pedidos anteriores. Novos pedidos usam frete por distância e entrega solicitada manualmente pelo celular.
                         </span>
                     </div>
 

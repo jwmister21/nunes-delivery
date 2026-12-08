@@ -1,3 +1,9 @@
-Configure no Railway: UBER_CLIENT_ID, UBER_CLIENT_SECRET, UBER_CUSTOMER_ID, GOOGLE_MAPS_API_KEY (Google Routes API habilitada, faturamento ativo) e SECRET_KEY aleatória de pelo menos 32 caracteres.
-No painel, configure endereço completo da loja e habilite Uber Direct. Até 3000 metros por rota de carro: R$ 6. Acima: cotação Uber. Sem cotação válida, não finaliza entrega. Retirada continua disponível.
-A cotação é assinada no servidor e vence em até 10 minutos ou no vencimento Uber. Ao solicitar entregador, o sistema original faz nova cotação; o valor cobrado do cliente permanece fixo, e eventual diferença é da loja. Não houve teste real com credenciais. Preserve o volume DATA_DIR e faça backup antes de publicar. Nenhuma alteração de esquema foi adicionada.
+FRETE POR DISTÂNCIA — NUNES DELIVERY
+
+Até 3 km: R$ 6,00. Acima: R$ 2,50 por km adicional proporcional.
+Retirada grátis. Novos pedidos não consultam a Uber. Solicite pelo celular.
+Railway: mantenha GOOGLE_MAPS_API_KEY, SECRET_KEY e DATA_DIR existentes.
+Opcional: FRETE_BASE=6.00 e FRETE_KM_ADICIONAL=2.50.
+UBER_AUTOMATICO deve ficar ausente ou 0. Desative Uber Direct no painel.
+Não altere o volume ou banco de dados. A Routes API precisa estar funcionando.
+O valor não é cotação Uber.

@@ -20,3 +20,16 @@ def distancia_metros(origem, destino):
         return metros
     except (requests.RequestException, KeyError, IndexError, ValueError, TypeError):
         raise UberDirectError('Não foi possível calcular a distância. Confira o endereço e tente novamente.')
+
+
+def calcular_taxa_centavos(metros):
+    from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+    try:
+        base = Decimal(os.getenv("FRETE_BASE", "6.00"))
+        adicional = Decimal(os.getenv("FRETE_KM_ADICIONAL", "2.50"))
+        if not all(v.is_finite() and v >= 0 for v in (base, adicional)):
+            raise ValueError()
+        valor = base + Decimal(max(0, metros - 3000)) / 1000 * adicional
+        return int((valor * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    except (InvalidOperation, ValueError, OverflowError):
+        raise UberDirectError("Configuração de frete inválida. Contate a loja.")
