@@ -1,0 +1,13 @@
+plugins { id 'com.android.application'; id 'com.google.gms.google-services' }
+android {
+ namespace 'br.com.nunesdelivery'
+ compileSdk 35
+ defaultConfig { applicationId 'br.com.nunesdelivery'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0' }
+ flavorDimensions += 'tipo'
+ productFlavors {
+  cliente { dimension 'tipo'; applicationIdSuffix '.cliente'; resValue 'string','app_name','Nunes Delivery Cliente'; buildConfigField 'boolean','MOTO','false' }
+  motoboy { dimension 'tipo'; applicationIdSuffix '.motoboy'; resValue 'string','app_name','Nunes Delivery Motoboy'; buildConfigField 'boolean','MOTO','true' }
+ }
+ buildFeatures { buildConfig true }
+}
+dependencies { implementation platform('com.google.firebase:firebase-bom:33.7.0'); implementation 'com.google.firebase:firebase-messaging' }

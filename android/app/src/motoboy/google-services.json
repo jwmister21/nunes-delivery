@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "306151134611",
+    "project_id": "nunes-delivery-motoboy",
+    "storage_bucket": "nunes-delivery-motoboy.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:306151134611:android:9aa90f58c77381ecd70466",
+        "android_client_info": {
+          "package_name": "br.com.nunesdelivery.motoboy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKO6hPfo7RyPBR2MoHiRB_lznETApVQf4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

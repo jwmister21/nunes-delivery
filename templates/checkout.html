@@ -1112,3 +1112,4 @@
 
 </body>
 </html>
+<script>document.addEventListener('DOMContentLoaded',()=>{if(!window.Nunes)return;const names=['nome_cliente','telefone','cep','rua','numero','bairro','cidade','estado','complemento','referencia'];let saved={};try{saved=JSON.parse(localStorage.getItem('nunes_endereco')||'{}')}catch(e){};for(const n of names){let el=document.querySelector('[name="'+n+'"]');if(el&&!el.value&&saved[n])el.value=saved[n];}document.querySelectorAll('form').forEach(f=>f.addEventListener('submit',()=>{let data={};for(const n of names){let el=f.querySelector('[name="'+n+'"]');if(el)data[n]=el.value;}if(data.nome_cliente)localStorage.setItem('nunes_endereco',JSON.stringify(data));}));});</script>

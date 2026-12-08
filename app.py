@@ -6,7 +6,7 @@ from flask import (
     url_for,
     flash,
     jsonify,
-    send_from_directory
+    send_from_directory, session
 )
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.utils import secure_filename
@@ -633,6 +633,7 @@ def atualizar_status_pedido(pedido_id):
 
     pedido.status = novo_status
     db.session.commit()
+    avisar_cliente(pedido)
 
     if novo_status == "Pronto" and pedido.tipo_entrega == "uber" and Configuracao.query.first().uber_ativa and os.getenv("UBER_AUTOMATICO", "0") == "1":
         try:
@@ -1039,6 +1040,11 @@ def checkout():
             db.session.add(pedido_item)
 
         db.session.commit()
+        registrar_cliente(pedido)
+        try:
+            avisar_motoboy(pedido)
+        except Exception:
+            app.logger.exception("Aviso motoboy")
 
         return redirect(
             url_for(
@@ -1981,6 +1987,7 @@ def criar_dados_iniciais():
 
 def garantir_colunas_novas():
     tabelas = {
+        "moto_motoristas": {"latitude":"FLOAT", "longitude":"FLOAT"},
         "configuracoes": {"uber_ativa":"BOOLEAN DEFAULT 0","cep_loja":"VARCHAR(15)","rua_loja":"VARCHAR(180)","numero_loja":"VARCHAR(30)","complemento_loja":"VARCHAR(150)","bairro_loja":"VARCHAR(100)","cidade_loja":"VARCHAR(100)","estado_loja":"VARCHAR(2)","latitude_loja":"FLOAT","longitude_loja":"FLOAT"},
         "pedidos": {"cidade":"VARCHAR(100)","estado":"VARCHAR(2)","tipo_entrega":"VARCHAR(30) DEFAULT 'uber'","uber_quote_id":"VARCHAR(150)","uber_quote_expira_em":"DATETIME","uber_delivery_id":"VARCHAR(150)","uber_status":"VARCHAR(80)","uber_tracking_url":"TEXT","uber_taxa_centavos":"INTEGER","uber_solicitado_em":"DATETIME","uber_erro":"TEXT"}
     }
@@ -2002,6 +2009,11 @@ def iniciar_banco():
         garantir_colunas_novas()
         criar_dados_iniciais()
 
+
+from services.mobile import instalar_cliente
+from services.motoboy import instalar as instalar_motoboy
+registrar_cliente, avisar_cliente = instalar_cliente(app, db)
+avisar_motoboy = instalar_motoboy(app, db, Pedido, avisar_cliente)
 
 iniciar_banco()
 

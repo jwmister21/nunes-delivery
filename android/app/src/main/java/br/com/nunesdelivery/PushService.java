@@ -1,0 +1,6 @@
+package br.com.nunesdelivery;
+import android.app.*;import android.content.*;import android.os.*;import com.google.firebase.messaging.*;
+public class PushService extends FirebaseMessagingService {
+ static void channel(Context c){if(Build.VERSION.SDK_INT>=26){NotificationChannel ch=new NotificationChannel("nunes_alertas","Pedidos Nunes",NotificationManager.IMPORTANCE_HIGH);ch.enableVibration(true);c.getSystemService(NotificationManager.class).createNotificationChannel(ch);}}
+ @Override public void onMessageReceived(RemoteMessage m){channel(this);if(m.getNotification()==null)return;PendingIntent pi=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,"nunes_alertas"):new Notification.Builder(this);b.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(m.getNotification().getTitle()).setContentText(m.getNotification().getBody()).setAutoCancel(true).setContentIntent(pi).setDefaults(Notification.DEFAULT_ALL);if(Build.VERSION.SDK_INT<33||checkSelfPermission("android.permission.POST_NOTIFICATIONS")==android.content.pm.PackageManager.PERMISSION_GRANTED)getSystemService(NotificationManager.class).notify((int)System.currentTimeMillis(),b.build());}
+}

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "514601910751",
+    "project_id": "nunes-delivery-cliente",
+    "storage_bucket": "nunes-delivery-cliente.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:514601910751:android:90d460c95549cdd66e046a",
+        "android_client_info": {
+          "package_name": "br.com.nunesdelivery.cliente"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDoCq5bK89J4wPPtxlrJH6wver3xAwdyAQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
