@@ -34,7 +34,7 @@ def instalar_cliente(app,db):
         d.token=token; db.session.commit(); return jsonify(ok=True)
     @app.get('/aplicativos')
     def aplicativos():
-        return render_template_string('''<!doctype html><meta name="viewport" content="width=device-width"><body style="background:#111;color:white;font:18px system-ui;padding:24px"><h1 style="color:#ff851b">Nunes Delivery</h1><p>Aplicativos Android</p>{% for nome,url in links %}<p>{% if url %}<a style="color:#ff851b" href="{{url}}">Baixar {{nome}}</a>{% else %}{{nome}} — em preparação{% endif %}</p>{% endfor %}<a style="color:white" href="/">Voltar ao cardápio</a></body>''',links=[('Cliente',os.getenv('APK_CLIENTE_URL')),('Motoboy',os.getenv('APK_MOTOBOY_URL'))])
+        return render_template_string('''<!doctype html><meta name="viewport" content="width=device-width"><body style="background:#111;color:white;font:18px system-ui;padding:24px"><h1 style="color:#ff851b">Nunes Delivery</h1><p>Aplicativos Android</p>{% for nome,url in links %}<p>{% if url %}<a style="color:#ff851b" href="{{url}}">Baixar {{nome}}</a>{% else %}{{nome}} — em preparação{% endif %}</p>{% endfor %}<a style="color:white" href="/">Voltar ao cardápio</a></body>''',links=[('Cliente','/static/apps/Nunes_Cliente.apk')])
     def registrar(p):
         try:
             ident=session.get('mobile_cliente')

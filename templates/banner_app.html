@@ -7,7 +7,7 @@
     <button class="app-close" type="button" aria-label="Fechar anúncio">×</button>
     <span aria-hidden="true" style="font-size:38px">📲</span>
     <div class="app-copy"><h2>Baixe o app Nunes Delivery!</h2><p>Seus favoritos a um toque de distância.</p><p>Faça pedidos e receba avisos no celular.</p><small>Grátis • Android</small></div>
-    <a href="{{ url_for('aplicativos') }}">BAIXAR APP GRÁTIS</a>
+    <a href="{{ url_for('static', filename='apps/Nunes_Cliente.apk') }}" download="Nunes_Cliente.apk">BAIXAR APP GRÁTIS</a>
 </aside>
 <script>
 (function(){const b=document.getElementById('nunes-app-banner');let dismissed=false;try{dismissed=sessionStorage.getItem('nunes-app-dismissed')==='1';}catch(e){}if(!window.Nunes&&!dismissed)b.hidden=false;b.querySelector('button').addEventListener('click',()=>{b.hidden=true;try{sessionStorage.setItem('nunes-app-dismissed','1');}catch(e){}});})();
