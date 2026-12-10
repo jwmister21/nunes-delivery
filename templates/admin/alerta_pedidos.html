@@ -14,15 +14,20 @@
 (function(){
  const box=document.getElementById('nunes-alerta'), title=document.getElementById('nunes-alert-title'), status=document.getElementById('nunes-alert-status'), audio=document.getElementById('nunes-audio'), enable=document.getElementById('nunes-enable'), ack=document.getElementById('nunes-ack'), links=document.getElementById('nunes-alert-links');
  const endpoint={{ url_for('admin_alertas_pedidos')|tojson }}, detail={{ url_for('admin_detalhe_pedido',pedido_id=0)|tojson }};
- let active=false, pending=[], busy=false, lastOK=false, acknowledged=new Set();
+ let active=false, playing=false, pending=[], busy=false, lastOK=false, acknowledged=new Set();
  try{acknowledged=new Set(JSON.parse(localStorage.getItem('nunes-alert-ack-v1')||'[]'));}catch(e){}
  function persist(){try{localStorage.setItem('nunes-alert-ack-v1',JSON.stringify([...acknowledged].slice(-2000)));}catch(e){}}
- function paint(){box.classList.toggle('urgente',pending.length>0);ack.hidden=!pending.length;links.hidden=!pending.length;title.textContent=pending.length?'🚨 '+pending.length+' pedido(s) aguardando confirmação!':'🔔 Monitor de novos pedidos';status.textContent=!lastOK?'Monitor aguardando conexão com a loja.':active?'Som ativo • consulta automática a cada 5 segundos.':'Clique em ativar som para ouvir os alertas.';links.replaceChildren();for(const id of pending){const a=document.createElement('a');a.href=detail.replace(/0$/,String(id));a.textContent='Abrir pedido #'+id;links.append(a);}}
- async function play(){try{audio.volume=1;audio.currentTime=0;await audio.play();active=true;enable.textContent='Som ativado';paint();}catch(e){active=false;enable.textContent='Ativar som';paint();}}
- enable.addEventListener('click',play);document.getElementById('nunes-test').addEventListener('click',play);
+ function paint(){box.classList.toggle('urgente',pending.length>0);ack.hidden=!pending.length;links.hidden=!pending.length;title.textContent=pending.length?'🚨 '+pending.length+' pedido(s) aguardando confirmação!':'🔔 Monitor de novos pedidos';status.textContent=!lastOK?'Monitor aguardando conexão com a loja.':active?'Som ativo • consulta automática a cada 5 segundos.':'Monitor ativo • se o navegador bloquear o áudio, clique em qualquer lugar do painel.';links.replaceChildren();for(const id of pending){const a=document.createElement('a');a.href=detail.replace(/0$/,String(id));a.textContent='Abrir pedido #'+id;links.append(a);}}
+ async function play(test=false){if(playing)return;playing=true;try{audio.volume=1;audio.currentTime=0;await audio.play();active=true;enable.textContent='Som ativado';if(!test&&!pending.length)audio.pause();paint();}catch(e){active=false;enable.textContent='Ativar som';paint();}finally{playing=false;}}
+ function unlock(){if(!active)play(false);}
+ enable.addEventListener('click',()=>play(true));document.getElementById('nunes-test').addEventListener('click',()=>play(true));
+ document.addEventListener('click',e=>{if(!e.target.closest('#nunes-enable,#nunes-test,#nunes-ack'))unlock();});
+ document.addEventListener('keydown',unlock);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+ window.addEventListener('focus',()=>refresh());
  ack.addEventListener('click',()=>{pending.forEach(id=>acknowledged.add(id));persist();pending=[];audio.pause();paint();});
  window.addEventListener('storage',e=>{if(e.key==='nunes-alert-ack-v1'){try{acknowledged=new Set(JSON.parse(e.newValue||'[]'));pending=pending.filter(id=>!acknowledged.has(id));if(!pending.length)audio.pause();paint();}catch(err){}}});
- async function refresh(){if(busy)return;busy=true;try{const r=await fetch(endpoint,{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error('HTTP');const data=await r.json();if(!Array.isArray(data.ids))throw Error('dados');const next=data.ids.filter(id=>!acknowledged.has(id));const changed=next.some(id=>!pending.includes(id));pending=next;lastOK=true;paint();if(!pending.length)audio.pause();else if(changed&&active)play();}catch(e){lastOK=false;paint();}finally{busy=false;}}
- refresh();setInterval(refresh,5000);setInterval(()=>{if(active&&pending.length&&audio.paused)play();},12000);
+ async function refresh(){if(busy)return;busy=true;try{const r=await fetch(endpoint,{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error('HTTP');const data=await r.json();if(!Array.isArray(data.ids))throw Error('dados');const next=data.ids.filter(id=>!acknowledged.has(id));const changed=next.some(id=>!pending.includes(id));pending=next;lastOK=true;paint();if(!pending.length)audio.pause();else if(changed||audio.paused)play();}catch(e){lastOK=false;paint();}finally{busy=false;}}
+ refresh();setInterval(refresh,5000);setInterval(()=>{if(pending.length&&audio.paused)play();},12000);
 })();
 </script>
