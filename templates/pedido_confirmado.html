@@ -425,6 +425,10 @@
           </section>
           <section class="secao">
             <div class="pix">
+              {% if pedido.forma_pagamento == 'Pagar na entrega' %}
+              <div class="pix-topo"><div class="pix-icone">💵</div><h2 class="pix-titulo">Pagar na entrega</h2></div>
+              <p>O pagamento será realizado {% if pedido.tipo_entrega == 'retirada' %}na retirada{% else %}ao receber o pedido{% endif %}. Valor a pagar: <strong>R$ {{ "%.2f"|format(pedido.total)|replace(".", ",") }}</strong>.</p>
+              {% else %}
               <div class="pix-topo">
                 <div class="pix-icone">💠</div>
                 <div><h2 class="pix-titulo">Pagamento via PIX</h2></div>
@@ -446,6 +450,7 @@
                 A chave PIX ainda não foi cadastrada. Entre em contato com o
                 estabelecimento.
               </p>
+              {% endif %}
               {% endif %}
             </div>
           </section>

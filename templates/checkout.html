@@ -741,29 +741,16 @@
 
                     <div class="secao-titulo">
                         <h2>Pagamento</h2>
-                        <p>Por enquanto aceitamos pagamento via PIX.</p>
+                        <p>Escolha como deseja pagar.</p>
                     </div>
-
-                    <div class="pagamento">
-
-                        <div class="pagamento-info">
-                            <div class="pagamento-icone">
-                                💠
-                            </div>
-
-                            <div>
-                                <h3>PIX</h3>
-                                <p>
-                                    Pagamento rápido e seguro
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="pagamento-check">
-                            ✓
-                        </div>
-
-                    </div>
+                    <label class="pagamento" style="cursor:pointer; margin-bottom:10px;">
+                        <div class="pagamento-info"><div class="pagamento-icone">💠</div><div><h3>PIX</h3><p>Pagamento via chave PIX</p></div></div>
+                        <input type="radio" name="forma_pagamento" value="PIX" {% if dados_form is not defined or dados_form.get('forma_pagamento', 'PIX') != 'Pagar na entrega' %}checked{% endif %} required style="width:22px;height:22px;accent-color:#dc2626;flex-shrink:0;">
+                    </label>
+                    <label class="pagamento" style="cursor:pointer;">
+                        <div class="pagamento-info"><div class="pagamento-icone">💵</div><div><h3>Pagar na entrega</h3><p>Pague ao receber ou retirar seu pedido.</p></div></div>
+                        <input type="radio" name="forma_pagamento" value="Pagar na entrega" {% if dados_form is defined and dados_form.get('forma_pagamento') == 'Pagar na entrega' %}checked{% endif %} required style="width:22px;height:22px;accent-color:#dc2626;flex-shrink:0;">
+                    </label>
 
                 </div>
 

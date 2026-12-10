@@ -1,3 +1,4 @@
+import math
 from flask import (
     Flask,
     render_template,
@@ -124,6 +125,16 @@ class Produto(db.Model):
         db.Float,
         nullable=False
     )
+
+    preco_promocional = db.Column(db.Float, nullable=True)
+
+    @property
+    def em_oferta(self):
+        return self.preco_promocional is not None and 0 < self.preco_promocional < self.preco
+
+    @property
+    def preco_venda(self):
+        return self.preco_promocional if self.em_oferta else self.preco
 
     imagem = db.Column(
         db.String(255),
@@ -926,7 +937,7 @@ def checkout():
                 continue
 
             total_item = (
-                produto.preco * quantidade
+                produto.preco_venda * quantidade
             )
 
             subtotal += total_item
@@ -997,6 +1008,11 @@ def checkout():
                 url_for("checkout")
             )
 
+        forma_pagamento = request.form.get("forma_pagamento", "PIX")
+        if forma_pagamento not in {"PIX", "Pagar na entrega"}:
+            flash("Selecione uma forma de pagamento válida.", "erro")
+            return render_template("checkout.html", configuracao=configuracao, dados_form=request.form), 400
+
         pedido = Pedido(
             nome_cliente=nome_cliente,
             telefone=telefone,
@@ -1009,7 +1025,7 @@ def checkout():
             complemento=complemento,
             referencia=referencia,
             observacao=observacao,
-            forma_pagamento="PIX",
+            forma_pagamento=forma_pagamento,
             subtotal=subtotal,
             taxa_entrega=taxa_entrega,
             total=total,
@@ -1032,7 +1048,7 @@ def checkout():
                 pedido_id=pedido.id,
                 produto_id=produto.id,
                 nome_produto=produto.nome,
-                preco_unitario=produto.preco,
+                preco_unitario=produto.preco_venda,
                 quantidade=quantidade,
                 total_item=total_item
             )
@@ -1575,6 +1591,15 @@ def novo_produto():
                 produto=None
             )
 
+        try:
+            oferta = request.form.get("preco_promocional", "").strip()
+            preco_promocional = converter_preco(oferta) if oferta else None
+            if preco_promocional is not None and not (math.isfinite(preco_promocional) and 0 < preco_promocional < preco):
+                raise ValueError
+        except ValueError:
+            flash("O preço promocional deve ser maior que zero e menor que o preço normal.", "erro")
+            return render_template("admin/produto_form.html", categorias=categorias, produto=None)
+
         if not categoria_id.isdigit():
             flash(
                 "Selecione uma categoria.",
@@ -1628,6 +1653,7 @@ def novo_produto():
             nome=nome,
             descricao=descricao,
             preco=preco,
+            preco_promocional=preco_promocional,
             imagem=nome_imagem,
             emoji=emoji,
             categoria_id=categoria.id,
@@ -1742,6 +1768,15 @@ def editar_produto(produto_id):
                 )
             )
 
+        try:
+            oferta = request.form.get("preco_promocional", "").strip()
+            preco_promocional = converter_preco(oferta) if oferta else None
+            if preco_promocional is not None and not (math.isfinite(preco_promocional) and 0 < preco_promocional < preco):
+                raise ValueError
+        except ValueError:
+            flash("O preço promocional deve ser maior que zero e menor que o preço normal.", "erro")
+            return redirect(url_for("editar_produto", produto_id=produto.id))
+
         if not categoria_id.isdigit():
             flash(
                 "Selecione uma categoria.",
@@ -1804,6 +1839,7 @@ def editar_produto(produto_id):
         produto.nome = nome
         produto.descricao = descricao
         produto.preco = preco
+        produto.preco_promocional = preco_promocional
         produto.emoji = emoji
         produto.categoria_id = categoria.id
         produto.disponivel = disponivel
@@ -1996,6 +2032,7 @@ def criar_dados_iniciais():
 
 def garantir_colunas_novas():
     tabelas = {
+        "produtos": {"preco_promocional": "FLOAT"},
         "moto_motoristas": {"latitude":"FLOAT", "longitude":"FLOAT", "bloqueado":"BOOLEAN NOT NULL DEFAULT 0"},
         "configuracoes": {"uber_ativa":"BOOLEAN DEFAULT 0","cep_loja":"VARCHAR(15)","rua_loja":"VARCHAR(180)","numero_loja":"VARCHAR(30)","complemento_loja":"VARCHAR(150)","bairro_loja":"VARCHAR(100)","cidade_loja":"VARCHAR(100)","estado_loja":"VARCHAR(2)","latitude_loja":"FLOAT","longitude_loja":"FLOAT"},
         "pedidos": {"cidade":"VARCHAR(100)","estado":"VARCHAR(2)","tipo_entrega":"VARCHAR(30) DEFAULT 'uber'","uber_quote_id":"VARCHAR(150)","uber_quote_expira_em":"DATETIME","uber_delivery_id":"VARCHAR(150)","uber_status":"VARCHAR(80)","uber_tracking_url":"TEXT","uber_taxa_centavos":"INTEGER","uber_solicitado_em":"DATETIME","uber_erro":"TEXT"}

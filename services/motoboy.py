@@ -99,7 +99,7 @@ def instalar(app, db, Pedido, avisar_cliente, validar_csrf):
         m=motorista(); agora=datetime.utcnow(); inicio=(agora-timedelta(hours=3)).replace(hour=0,minute=0,second=0,microsecond=0)+timedelta(hours=3)
         def item(p,e=None):
             r=dict(id=p.id,bairro=p.bairro,status=p.status,ganho=round(p.taxa_entrega,2),cliente=p.nome_cliente if e else None)
-            if e: r.update(endereco=', '.join(filter(None,[p.rua,p.numero,p.bairro,p.cidade,p.estado,p.cep,p.complemento,p.referencia])),telefone=p.telefone,ganho=e.ganho)
+            if e: r.update(endereco=', '.join(filter(None,[p.rua,p.numero,p.bairro,p.cidade,p.estado,p.cep,p.complemento,p.referencia])),telefone=p.telefone,ganho=e.ganho,forma_pagamento=p.forma_pagamento,total_pedido=p.total)
             return r
         meus=[]; historico=[]; ganhos=0; total=0
         for e in Entrega.query.filter_by(motorista_id=m.id).order_by(Entrega.pedido_id.desc()).all():

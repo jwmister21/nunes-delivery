@@ -748,7 +748,9 @@
             .carrinho-lateral { overflow-y: auto; }
         }
     </style>
-</head>
+<style>
+#ofertasNunes{border:1px solid #ff851b;border-radius:20px;background:#171717;color:white;width:min(92vw,480px);max-height:85dvh;padding:20px;box-sizing:border-box;overflow:auto} #ofertasNunes::backdrop{background:#000a} .oferta-linha{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #444} .oferta-linha img,.oferta-emoji{width:68px;height:68px;object-fit:cover;border-radius:10px} .oferta-emoji{display:grid;place-items:center;font-size:32px;background:#333} .oferta-info{flex:1;min-width:0} .oferta-info del{color:#bbb;font-size:13px} .oferta-info strong{color:#ff9b39;font-size:20px} .oferta-btn{background:#ff851b;color:#171717;border:0;border-radius:10px;padding:12px;font-weight:800;cursor:pointer} .oferta-fechar{background:none;border:0;color:white;font-size:25px;cursor:pointer} #abrirOfertas{margin:12px 0;width:100%}
+</style></head>
 
 <body>
 
@@ -805,6 +807,22 @@
     {% include 'banner_app.html' %}
 
 
+    {% set ofertas = produtos|selectattr('em_oferta')|list %}
+    {% if ofertas %}
+    <button type="button" class="oferta-btn" id="abrirOfertas">🔥 Ver ofertas Nunes ({{ ofertas|length }})</button>
+    <dialog id="ofertasNunes" aria-labelledby="tituloOfertas">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2 id="tituloOfertas" style="color:#ff851b;margin:0">🔥 OFERTAS NUNES</h2><button type="button" class="oferta-fechar" aria-label="Fechar ofertas" id="fecharOfertas">×</button></div>
+      <p>Aproveite os descontos de hoje!</p>
+      {% for produto in ofertas %}
+      <div class="oferta-linha">
+        {% if produto.imagem %}<img src="/uploads/{{ produto.imagem }}" alt="{{ produto.nome }}">{% else %}<span class="oferta-emoji">{{ produto.emoji }}</span>{% endif %}
+        <div class="oferta-info"><b>{{ produto.nome }}</b><br><small style="color:#8de49a">{{ ((1-produto.preco_venda/produto.preco)*100)|round|int }}% OFF</small><br><del>R$ {{ '%.2f'|format(produto.preco)|replace('.', ',') }}</del><br><strong>R$ {{ '%.2f'|format(produto.preco_venda)|replace('.', ',') }}</strong></div>
+        <button type="button" class="oferta-btn oferta-add" data-id="{{ produto.id }}" aria-label="Adicionar {{ produto.nome }}">+</button>
+      </div>
+      {% endfor %}
+      <button type="button" class="oferta-btn" id="continuarOfertas" style="width:100%;margin-top:16px">Continuar para o cardápio</button>
+    </dialog>
+    {% endif %}
     <h2 class="titulo-secao">Categorias</h2>
 
     <div class="categorias">
@@ -876,8 +894,9 @@
                     <div class="produto-rodape">
 
                         <span class="preco">
+{% if produto.em_oferta %}<del style="display:block;color:#888;font-size:12px">R$ {{ "%.2f"|format(produto.preco)|replace(".", ",") }}</del>{% endif %}
                             R$
-                            {{ "%.2f"|format(produto.preco)|replace(".", ",") }}
+                            {{ "%.2f"|format(produto.preco_venda)|replace(".", ",") }}
                         </span>
 
                         <button
@@ -885,7 +904,7 @@
                             type="button"
                             data-id="{{ produto.id }}"
                             data-nome="{{ produto.nome }}"
-                            data-preco="{{ produto.preco }}"
+                            data-preco="{{ produto.preco_venda }}"
                         >
                             +
                         </button>
@@ -1611,6 +1630,17 @@
 
 
     atualizarCarrinho();
+    const ofertasDialog = document.getElementById('ofertasNunes');
+    if (ofertasDialog && typeof ofertasDialog.showModal === 'function') {
+        const abrir = () => { if (!ofertasDialog.open) ofertasDialog.showModal(); };
+        document.getElementById('abrirOfertas').addEventListener('click', abrir);
+        ['fecharOfertas','continuarOfertas'].forEach(id => document.getElementById(id).addEventListener('click', () => ofertasDialog.close()));
+        ofertasDialog.querySelectorAll('.oferta-add').forEach(btn => btn.addEventListener('click', () => {
+            const original = document.querySelector('.adicionar[data-id="' + Number(btn.dataset.id) + '"]');
+            if (original) { original.click(); btn.textContent = '✓'; setTimeout(() => btn.textContent = '+', 700); }
+        }));
+        try { if (!sessionStorage.getItem('nunes_ofertas_vistas')) { abrir(); sessionStorage.setItem('nunes_ofertas_vistas','1'); } } catch(e) { abrir(); }
+    }
 </script>
 
 </body>

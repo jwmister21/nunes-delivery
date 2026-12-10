@@ -127,6 +127,11 @@
             </div>
 
             <div class="campo">
+                <label for="preco_promocional">Preço promocional (opcional)</label>
+                <input id="preco_promocional" name="preco_promocional" type="text" inputmode="decimal" placeholder="19,90" value="{{ request.form.get('preco_promocional', '') if request.method == 'POST' else ('%.2f'|format(produto.preco_promocional)|replace('.', ',') if produto and produto.preco_promocional is not none else '') }}">
+                <small>Preencha para aparecer nas Ofertas Nunes. Deixe vazio para desativar.</small>
+            </div>
+            <div class="campo">
                 <label for="categoria_id">Categoria</label>
 
                 <select
