@@ -594,8 +594,9 @@
                                 name="cep"
                                 required
                                 type="text"
-                                placeholder="00000-000"
+                                placeholder="00000-000" inputmode="numeric" maxlength="9" pattern="[0-9]{5}-?[0-9]{3}" autocomplete="postal-code"
                             >
+ <small id="avisoCep" role="status" aria-live="polite"></small>
                         </div>
 
                         <div class="campo">
@@ -660,17 +661,7 @@
                             >
                         </div>
 
-                        <div class="campo">
-                            <label for="estado">Estado</label>
-                            <input
-                                id="estado"
-                                name="estado"
-                                type="text"
-                                maxlength="2"
-                                placeholder="SP"
-                                required
-                            >
-                        </div>
+                        <input type="hidden" id="estado" name="estado" value="SP">
 
                         <div class="campo campo-completo">
                             <label for="referencia">
@@ -1053,10 +1044,10 @@
         versao++; clearTimeout(timer); tokenFrete.value = ""; taxaEntregaAtual = 0;
         resultadoCotacao.style.display = "none"; calcularEntrega.disabled = false;
         atualizarResumo();
-        if (!retirada() && camposFrete.slice(0,6).every(k => document.getElementById(k).value.trim())) timer = setTimeout(cotarUber, 700);
+        if (!retirada() && !buscandoCep && cepAuto.validity.valid && camposFrete.slice(0,6).every(k => document.getElementById(k).value.trim())) timer = setTimeout(cotarUber, 700);
     }
     async function cotarUber() {
-        if (retirada()) return;
+        if (retirada() || buscandoCep || !cepAuto.reportValidity()) return;
         const atual = ++versao;
         tokenFrete.value = ""; atualizarResumo();
         const campos = Object.fromEntries(camposFrete.map(k => [k, document.getElementById(k).value.trim()]));
@@ -1077,6 +1068,48 @@
             resultadoCotacao.textContent = e.message; resultadoCotacao.className = "cotacao-box erro";
         } finally { if (atual === versao) { calcularEntrega.disabled = false; atualizarResumo(); } }
     }
+
+    const cepAuto = document.getElementById("cep");
+    const avisoCep = document.getElementById("avisoCep");
+    let consultaCep = 0, cepConsultado = "", buscandoCep = false;
+    async function buscarCep() {
+        const digits = cepAuto.value.replace(/\D/g, "").slice(0,8);
+        cepAuto.value = digits.replace(/^(\d{5})(\d)/, "$1-$2");
+        const seq = ++consultaCep;
+        buscandoCep = false;
+        cepAuto.setCustomValidity("");
+        avisoCep.textContent = "";
+        if (digits.length !== 8) { cepConsultado = ""; return; }
+        if (digits === cepConsultado) return;
+        buscandoCep = true;
+        cepAuto.setCustomValidity("Aguarde a consulta do CEP.");
+        avisoCep.textContent = "Buscando endereço...";
+        try {
+            const r = await fetch("https://viacep.com.br/ws/" + digits + "/json/", {signal: AbortSignal.timeout(8000)});
+            if (!r.ok) throw new Error("Consulta indisponível");
+            const d = await r.json();
+            if (seq !== consultaCep) return;
+            if (d.erro || d.uf !== "SP") {
+                const msg = d.erro ? "CEP não encontrado. Confira o número." : "Atendemos somente endereços em SP.";
+                cepAuto.setCustomValidity(msg); avisoCep.textContent = msg; return;
+            }
+            for (const [id, valor] of Object.entries({rua:d.logradouro,bairro:d.bairro,cidade:d.localidade})) {
+                document.getElementById(id).value = valor || "";
+            }
+            cepConsultado = digits;
+            cepAuto.setCustomValidity("");
+            avisoCep.textContent = "Endereço localizado! Confira os dados e informe o número.";
+        } catch(e) {
+            if (seq !== consultaCep) return;
+            cepAuto.setCustomValidity("");
+            avisoCep.textContent = "Não foi possível consultar o CEP. Preencha o endereço manualmente.";
+        } finally {
+            if (seq === consultaCep) { buscandoCep = false; invalidar(); }
+        }
+    }
+    cepAuto.addEventListener("input", buscarCep);
+    cepAuto.addEventListener("blur", () => { if (!buscandoCep && !cepAuto.validationMessage) buscarCep(); });
+
     camposFrete.forEach(k => document.getElementById(k).addEventListener("input", invalidar));
     document.querySelectorAll('input[name="tipo_entrega"]').forEach(e => e.addEventListener("change", invalidar));
     calcularEntrega.addEventListener("click", cotarUber);
