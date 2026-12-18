@@ -338,7 +338,7 @@
         }
       }
     </style>
-  </head>
+  <script defer src="{{ url_for('static', filename='meta-nunes.js') }}"></script>{% if meta_purchase %}<script>document.addEventListener('nunes-marketing-ready',()=>{window.nunesTrack('Purchase',{value:{{ pedido.total|float|tojson }},currency:'BRL'},{{ meta_purchase.event_id|tojson }});},{once:true});</script>{% endif %}</head>
   <body>
     <main class="container">
       <section class="card">

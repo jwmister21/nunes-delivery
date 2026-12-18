@@ -479,7 +479,7 @@
             .finalizar { min-height: 54px; scroll-margin-bottom: 32px; }
         }
     </style>
-</head>
+<script defer src="{{ url_for('static', filename='meta-nunes.js') }}"></script></head>
 
 <body>
 
@@ -1130,6 +1130,6 @@
     atualizarResumo();
 </script>
 
-</body>
+<script>document.addEventListener('nunes-marketing-ready',()=>{window.nunesTrack('InitiateCheckout');});document.getElementById('formCheckout').addEventListener('submit',e=>{if(e.defaultPrevented)return;const f=e.currentTarget;let h=f.querySelector('[name=marketing_consent]');if(!h){h=document.createElement('input');h.type='hidden';h.name='marketing_consent';f.appendChild(h);}h.value=window.nunesMarketingConsent?.()?'yes':'no';window.nunesTrack?.('AddPaymentInfo');});</script></body>
 </html>
 <script>document.addEventListener('DOMContentLoaded',()=>{if(!window.Nunes)return;const names=['nome_cliente','telefone','cep','rua','numero','bairro','cidade','estado','complemento','referencia'];let saved={};try{saved=JSON.parse(localStorage.getItem('nunes_endereco')||'{}')}catch(e){};for(const n of names){let el=document.querySelector('[name="'+n+'"]');if(el&&!el.value&&saved[n])el.value=saved[n];}document.querySelectorAll('form').forEach(f=>f.addEventListener('submit',()=>{let data={};for(const n of names){let el=f.querySelector('[name="'+n+'"]');if(el)data[n]=el.value;}if(data.nome_cliente)localStorage.setItem('nunes_endereco',JSON.stringify(data));}));});</script>

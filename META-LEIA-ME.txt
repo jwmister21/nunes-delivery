@@ -1,0 +1,4 @@
+Pixel 3071249169908395 integrado aos templates ativos. Nenhuma alteração no esquema do banco.
+O painel conta eventos (não usuários únicos), em arquivo marketing-events.jsonl no DATA_DIR. Use volume persistente. Contagem começa após deploy; não recupera visitas anteriores. Compra significa pedido registrado, não pagamento confirmado (PIX manual / pagamento na entrega).
+API de Conversões opcional: configure META_ACCESS_TOKEN e META_GRAPH_VERSION (versão suportada indicada pela Meta, incluindo v) nas variáveis Railway. Não publique token no GitHub. Envio em segundo plano, sem fila durável ou retentativas; confira eventos de teste e logs. Pixel e API usam mesmo event_id para deduplicação.
+Teste no Gerenciador de Eventos: aceite medição, visite cardápio, adicione item, abra checkout e faça pedido de teste autorizado. Confira Purchase uma vez e valor em BRL. Revise aviso de privacidade/LGPD antes de publicar. Não é necessário recompilar APK para alterações web.

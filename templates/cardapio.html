@@ -750,7 +750,7 @@
     </style>
 <style>
 #ofertasNunes{border:1px solid #ff851b;border-radius:20px;background:#171717;color:white;width:min(92vw,480px);max-height:85dvh;padding:20px;box-sizing:border-box;overflow:auto} #ofertasNunes::backdrop{background:#000a} .oferta-linha{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #444} .oferta-linha img,.oferta-emoji{width:68px;height:68px;object-fit:cover;border-radius:10px} .oferta-emoji{display:grid;place-items:center;font-size:32px;background:#333} .oferta-info{flex:1;min-width:0} .oferta-info del{color:#bbb;font-size:13px} .oferta-info strong{color:#ff9b39;font-size:20px} .oferta-btn{background:#ff851b;color:#171717;border:0;border-radius:10px;padding:12px;font-weight:800;cursor:pointer} .oferta-fechar{background:none;border:0;color:white;font-size:25px;cursor:pointer} #abrirOfertas{margin:12px 0;width:100%}
-</style></head>
+</style><script defer src="{{ url_for('static', filename='meta-nunes.js') }}"></script></head>
 
 <body>
 
@@ -1222,6 +1222,7 @@
         salvarCarrinho();
         atualizarCarrinho();
 
+        window.nunesTrack?.('AddToCart',{content_ids:[String(id)],content_type:'product',value:Number(preco),currency:'BRL'});
         mostrarNotificacao(
             nome + " adicionado ao carrinho"
         );
@@ -1238,6 +1239,7 @@
         }
 
         item.quantidade++;
+        window.nunesTrack?.("AddToCart",{content_ids:[String(item.id)],content_type:"product",value:Number(item.preco),currency:"BRL"});
 
         salvarCarrinho();
         atualizarCarrinho();
@@ -1643,5 +1645,5 @@
     }
 </script>
 
-</body>
+<script>document.addEventListener('nunes-marketing-ready',()=>{const seen=new Set();if(!('IntersectionObserver' in window))return;const obs=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){const b=e.target.querySelector('.adicionar');if(b&&!seen.has(b.dataset.id)){seen.add(b.dataset.id);window.nunesTrack('ViewContent',{content_ids:[b.dataset.id],content_type:'product',value:Number(b.dataset.preco),currency:'BRL'});}obs.unobserve(e.target);}}},{threshold:.6});document.querySelectorAll('article').forEach(el=>obs.observe(el));});</script></body>
 </html>

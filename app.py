@@ -1056,6 +1056,7 @@ def checkout():
             db.session.add(pedido_item)
 
         db.session.commit()
+        marketing_purchase(pedido)
         registrar_cliente(pedido)
         try:
             avisar_motoboy(pedido)
@@ -1082,8 +1083,14 @@ def pedido_confirmado(pedido_id):
 
     configuracao = Configuracao.query.first()
 
+    meta_purchase = session.get("marketing_purchase")
+    if meta_purchase and meta_purchase.get("id") == pedido.id:
+        session.pop("marketing_purchase", None)
+    else:
+        meta_purchase = None
     return render_template(
         "pedido_confirmado.html",
+        meta_purchase=meta_purchase,
         pedido=pedido,
         configuracao=configuracao
     )     
@@ -1258,6 +1265,7 @@ def admin_dashboard():
 
     return render_template(
         "admin/dashboard.html",
+        marketing=marketing_summary(),
         total_produtos=total_produtos,
         total_categorias=total_categorias,
         produtos_disponiveis=produtos_disponiveis,
@@ -2062,6 +2070,9 @@ from services.mobile import instalar_cliente
 from services.motoboy import instalar as instalar_motoboy
 registrar_cliente, avisar_cliente = instalar_cliente(app, db)
 avisar_motoboy = instalar_motoboy(app, db, Pedido, avisar_cliente, validar_admin_csrf)
+
+from services.marketing import install as install_marketing
+marketing_purchase, marketing_summary = install_marketing(app, DATA_DIR)
 
 iniciar_banco()
 

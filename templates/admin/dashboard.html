@@ -158,6 +158,7 @@
 {% endblock %}
 
 {% block content %}
+<section class="card" style="padding:18px;margin-bottom:18px"><h2>Conversões — últimos 7 dias</h2><p>Contagem de eventos, não visitantes únicos. Eventos de navegação somente com consentimento; compras são pedidos registrados, não pagamentos liquidados.</p><div style="display:flex;flex-wrap:wrap;gap:20px">{% for key,label in [('PageView','Visitas às páginas'),('ViewContent','Produtos visualizados'),('AddToCart','Adições ao carrinho'),('InitiateCheckout','Inícios de checkout'),('AddPaymentInfo','Envios de pagamento'),('Purchase','Pedidos registrados')] %}<div><strong>{{ marketing[key] }}</strong><br>{{ label }}</div>{% endfor %}</div></section>
 
 <div class="boas-vindas">
     <h2>Bem-vindo ao Nunes Delivery</h2>
